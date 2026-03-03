@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recruiter Bingo</title>
+<meta property="og:title" content="Recruiter Bingo - How Spammed Are You?">
+<meta property="og:description" content="Tap every recruiter message you have received. Share your score.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--blue:#0077B5;--blue-dark:#005885;--bg:#0a0a0f;--card:#111118;--cell:#1a1a24;--cell-hover:#1f1f2c;--cell-active:#0c2d42;--text:#b8b8c4;--text-bright:#fff}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px 80px;font-family:'Sora',sans-serif;color:var(--text)}
+  .hero{text-align:center;max-width:520px;margin-bottom:28px}
+  .hero h1{font-size:38px;font-weight:800;color:var(--text-bright);letter-spacing:-1.5px}
+  .hero h1 span{color:var(--blue)}
+  .hero .sub{font-family:'Space Mono',monospace;font-size:12px;color:rgba(255,255,255,0.35);margin-top:8px}
+  .score-bar{width:680px;max-width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 2px}
+  .score-left{display:flex;align-items:center;gap:12px}
+  .score-num{font-family:'Space Mono',monospace;font-size:28px;font-weight:700;color:var(--blue)}
+  .score-label{font-size:12px;color:rgba(255,255,255,0.35);line-height:1.3}
+  .score-label strong{color:rgba(255,255,255,0.6);font-weight:600}
+  .status-badge{font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;transition:all .3s;white-space:nowrap}
+  .progress-wrap{width:680px;max-width:100%;margin-bottom:16px;height:4px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--blue);border-radius:4px;transition:width .4s cubic-bezier(.4,0,.2,1);width:0%}
+  .card{width:680px;max-width:100%;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);box-shadow:0 0 60px rgba(0,119,181,0.04),0 30px 60px rgba(0,0,0,0.3)}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:10px}
+  .cell{aspect-ratio:1;background:var(--cell);border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 5px;font-size:10.5px;line-height:1.3;color:var(--text);cursor:pointer;position:relative;transition:all .15s;border:2px solid transparent;user-select:none;-webkit-tap-highlight-color:transparent}
+  .cell:hover{background:var(--cell-hover);color:var(--text-bright)}
+  .cell.checked{background:var(--cell-active);border-color:var(--blue);color:var(--text-bright)}
+  .cell.checked .emoji{transform:scale(1.1)}
+  .cell.checked::after{content:'\2713';position:absolute;top:4px;right:6px;font-size:9px;color:var(--blue);font-weight:800}
+  .cell .inner{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .cell .emoji{font-size:17px;transition:transform .15s;flex-shrink:0}
+  .cell.free{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:#fff;font-weight:800;font-size:11px;border:none;box-shadow:0 4px 16px rgba(0,119,181,0.25);cursor:default}
+  .cell.free.checked::after{display:none}
+  .share-panel{width:680px;max-width:100%;margin-top:20px;opacity:0;transform:translateY(8px);transition:all .35s;pointer-events:none}
+  .share-panel.visible{opacity:1;transform:translateY(0);pointer-events:all}
+  .share-box{background:var(--card);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:24px;text-align:center}
+  .share-title{font-size:18px;font-weight:800;color:var(--text-bright);margin-bottom:2px}
+  .share-sub{font-family:'Space Mono',monospace;font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:18px}
+  .preview-wrap{margin:0 auto 20px;max-width:300px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);box-shadow:0 8px 30px rgba(0,0,0,0.3);position:relative}
+  .preview-wrap canvas{display:block;width:100%;height:auto}
+  .preview-label{position:absolute;bottom:8px;right:8px;font-size:9px;font-family:'Space Mono',monospace;background:rgba(0,0,0,0.6);color:rgba(255,255,255,0.5);padding:3px 8px;border-radius:6px}
+  .share-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .btn{font-family:'Sora',sans-serif;font-size:13px;font-weight:700;padding:14px 28px;border-radius:12px;border:none;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn:active{transform:scale(.97)}
+  .btn-share{background:var(--blue);color:#fff;box-shadow:0 4px 20px rgba(0,119,181,0.3);font-size:14px;padding:16px 36px}
+  .btn-share:hover{background:#008fd4;box-shadow:0 4px 28px rgba(0,119,181,0.4)}
+  .btn-ghost{background:transparent;color:rgba(255,255,255,0.4);font-size:12px;padding:10px 16px}
+  .btn-ghost:hover{color:rgba(255,255,255,0.7)}
+  .share-note{font-family:'Space Mono',monospace;font-size:10px;color:rgba(255,255,255,0.2);margin-top:14px;line-height:1.5}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);color:var(--text-bright);padding:14px 24px;border-radius:14px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;pointer-events:none;z-index:100;border:1px solid rgba(0,119,181,0.3);box-shadow:0 8px 30px rgba(0,0,0,0.4);white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .footer{margin-top:44px;text-align:center}
+  .footer a{font-family:'Space Mono',monospace;font-size:13px;color:var(--blue);text-decoration:none;opacity:.7;transition:opacity .2s;display:inline-flex;align-items:center;gap:8px}
+  .footer a:hover{opacity:1;text-decoration:underline}
+  .footer .tagline{font-family:'Space Mono',monospace;font-size:10px;color:rgba(255,255,255,0.12);margin-top:6px}
+  .li-icon{width:16px;height:16px;fill:currentColor}
+  .confetti-box{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50;overflow:hidden}
+  .confetti-p{position:absolute;top:-10px;opacity:0;animation:cfall 2.5s ease-out forwards}
+  @keyframes cfall{0%{opacity:1;top:-10px;transform:rotate(0) scale(1)}100%{opacity:0;top:110vh;transform:rotate(720deg) scale(.3)}}
+  .viewing-shared{width:680px;max-width:100%;text-align:center;margin-bottom:16px;padding:12px 20px;background:rgba(0,119,181,0.1);border:1px solid rgba(0,119,181,0.2);border-radius:12px;font-size:13px;color:rgba(255,255,255,0.6)}
+  .viewing-shared button{background:var(--blue);color:#fff;border:none;padding:8px 20px;border-radius:8px;font-weight:700;cursor:pointer;margin-left:12px;font-family:'Sora',sans-serif;font-size:12px}
+  .viewing-shared button:hover{background:#008fd4}
+  @media(max-width:520px){body{padding:20px 8px 60px}.hero h1{font-size:28px}.cell{font-size:8px;padding:3px 2px;border-radius:7px}.cell .emoji{font-size:13px}.cell.checked::after{font-size:7px;top:2px;right:3px}.cell.free{font-size:9px}.grid{gap:2px;padding:6px}.score-num{font-size:22px}.btn-share{font-size:13px;padding:14px 28px}.preview-wrap{max-width:240px}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>&#127919; Recruiter <span>Bingo</span></h1>
+  <div class="sub">Tap every message you've received. Share your score.</div>
+</div>
+
+<div class="viewing-shared" id="sharedBanner" style="display:none">
+  You're viewing someone's shared result.
+  <button onclick="resetBoard()">Play your own!</button>
+</div>
+
+<div class="score-bar">
+  <div class="score-left">
+    <div class="score-num" id="count">0</div>
+    <div class="score-label"><strong>of 24</strong><br>checked</div>
+  </div>
+  <div class="status-badge" id="badge" style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.3)">Inbox zero?</div>
+</div>
+
+<div class="progress-wrap"><div class="progress-fill" id="progress"></div></div>
+
+<div class="card"><div class="grid" id="grid"></div></div>
+
+<div class="share-panel" id="sharePanel">
+  <div class="share-box">
+    <div class="share-title" id="shareTitle">Your Result</div>
+    <div class="share-sub" id="shareSub">screenshot preview</div>
+    <div class="preview-wrap" id="previewWrap">
+      <canvas id="previewCanvas"></canvas>
+      <div class="preview-label">your bingo card</div>
+    </div>
+    <div class="share-actions">
+      <button class="btn btn-share" onclick="handleShare()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        Share on LinkedIn
+      </button>
+      <button class="btn btn-ghost" onclick="downloadImg()">&#8595; Save image</button>
+      <button class="btn btn-ghost" onclick="resetBoard()">&#8634; Reset</button>
+    </div>
+    <div class="share-note">LinkedIn will automatically show your bingo card as a preview image</div>
+  </div>
+</div>
+
+<div class="footer">
+  <a href="https://www.linkedin.com/in/tislenko/" target="_blank" rel="noopener">
+    <svg class="li-icon" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+    Created by Sergei Tislenko
+  </a>
+  <div class="tagline">swiss recruitment legend</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confetti-box" id="confetti"></div>
+
+<script>
+var CELLS=[
+{emoji:"\uD83D\uDC4B",text:"I came across your profile"},
+{emoji:"\uD83D\uDE80",text:"Exciting opportunity at a top company"},
+{emoji:"\uD83E\uDD2B",text:"Can't disclose the company name yet"},
+{emoji:"\uD83D\uDCB0",text:"Competitive salary"},
+{emoji:"\uD83E\uDD1D",text:"Are you open to new challenges?"},
+{emoji:"\uD83E\uDD16",text:"Starts with 'I hope this message finds you well'"},
+{emoji:"\u2B50",text:"Your background is a perfect fit"},
+{emoji:"\uD83D\uDC40",text:"Role is totally different from your profile"},
+{emoji:"\uD83C\uDFE1",text:"Hybrid \u2014 4 days in office"},
+{emoji:"\uD83E\uDDE0",text:"Uses 'synergy', 'leverage' and 'align' in one paragraph"},
+{emoji:"\uD83D\uDCAB",text:"Written by ChatGPT, forgot to remove [insert candidate name]"},
+{emoji:"\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66",text:"We're like a family here"},
+{emoji:"\uD83C\uDD93",text:"FREE SPACE",free:true,sub:"they didn't read your profile"},
+{emoji:"\uD83D\uDD01",text:"Just following up on my last message"},
+{emoji:"\uD83E\uDD84",text:"Fast-paced startup environment"},
+{emoji:"\uD83C\uDFAF",text:"I have the perfect role for you"},
+{emoji:"\uD83D\uDCCA",text:"Salary depends on experience"},
+{emoji:"\uD83D\uDD17",text:"Hi [FIRST NAME], I noticed\u2026"},
+{emoji:"\uD83D\uDCCD",text:"Location: Zurich (actually Spreitenbach)"},
+{emoji:"\uD83C\uDF55",text:"Perks: free fruit & ping pong"},
+{emoji:"\uD83D\uDCBC",text:"Contract role sold as permanent"},
+{emoji:"\u23F0",text:"Urgent hire \u2014 open for 6 months"},
+{emoji:"\uD83D\uDCDE",text:"Quick 15-min call? (lasts 45 min)"},
+{emoji:"\u2728",text:"Says 'unique opportunity' (it's a support role)"},
+{emoji:"\uD83D\uDE43",text:"We'll keep you in our talent pool"}
+];
+
+var BADGES=[
+{min:0,bg:"rgba(255,255,255,0.06)",color:"rgba(255,255,255,0.3)",label:"Inbox zero?"},
+{min:1,bg:"rgba(0,119,181,0.15)",color:"#4da8d4",label:"First contact"},
+{min:5,bg:"rgba(0,119,181,0.25)",color:"#6bbde0",label:"Getting warmer"},
+{min:10,bg:"rgba(245,197,24,0.15)",color:"#f5c518",label:"Certified target"},
+{min:15,bg:"rgba(245,130,24,0.18)",color:"#f58218",label:"Inbox survivor"},
+{min:20,bg:"rgba(220,50,50,0.18)",color:"#e04444",label:"LinkedIn veteran"},
+{min:24,bg:"rgba(220,50,50,0.25)",color:"#ff4444",label:"FULL BINGO"}
+];
+
+var TITLES=[
+{min:0,t:"Untouched",s:"Are you even on LinkedIn?"},
+{min:5,t:"Lightly Spammed",s:"Give it time..."},
+{min:10,t:"Seasoned Professional",s:"You've seen some things"},
+{min:15,t:"Battle-Hardened",s:"Your inbox has PTSD"},
+{min:20,t:"Recruiter Magnet",s:"They all want you"},
+{min:24,t:"LEGENDARY FULL BOARD",s:"You are the chosen one"}
+];
+
+var checked=new Set([12]),confettiFired=false,isViewingShared=false;
+
+(function(){
+  var p=new URLSearchParams(window.location.search);
+  var b=p.get('b');
+  if(b&&b.length===25){
+    checked=new Set([12]);
+    for(var i=0;i<25;i++){if(b[i]==='1')checked.add(i);}
+    isViewingShared=true;
+    document.getElementById('sharedBanner').style.display='block';
+  }
+})();
+
+function render(){
+  var grid=document.getElementById("grid");grid.innerHTML="";
+  CELLS.forEach(function(cell,i){
+    var div=document.createElement("div");
+    div.className="cell"+(cell.free?" free":"")+(checked.has(i)?" checked":"");
+    var inner=document.createElement("div");inner.className="inner";
+    inner.innerHTML='<span class="emoji">'+cell.emoji+'</span><span>'+cell.text+'</span>'+(cell.sub?'<span style="font-size:7px;opacity:0.6;font-weight:400">'+cell.sub+'</span>':'');
+    div.appendChild(inner);
+    if(!cell.free)div.addEventListener("click",function(){toggle(i);});
+    grid.appendChild(div);
+  });
+  updateUI();
+}
+
+function toggle(i){
+  if(isViewingShared){isViewingShared=false;document.getElementById('sharedBanner').style.display='none';window.history.replaceState({},'','/');}
+  if(checked.has(i))checked.delete(i);else checked.add(i);
+  document.querySelectorAll(".cell")[i].classList.toggle("checked");
+  updateUI();
+}
+
+function getCount(){return checked.size-1;}
+function getTitle(c){var r=TITLES[0];for(var j=0;j<TITLES.length;j++){if(c>=TITLES[j].min)r=TITLES[j];}return r;}
+function getBits(){var b='';for(var i=0;i<25;i++)b+=checked.has(i)?'1':'0';return b;}
+
+function updateUI(){
+  var count=getCount();
+  document.getElementById("count").textContent=count;
+  document.getElementById("progress").style.width=((count/24)*100)+"%";
+  var badge=BADGES[0];
+  for(var j=0;j<BADGES.length;j++){if(count>=BADGES[j].min)badge=BADGES[j];}
+  var el=document.getElementById("badge");el.style.background=badge.bg;el.style.color=badge.color;el.textContent=badge.label;
+  var panel=document.getElementById("sharePanel");
+  if(count>=1){
+    panel.classList.add("visible");
+    var rt=getTitle(count);
+    document.getElementById("shareTitle").textContent=rt.t;
+    document.getElementById("shareSub").textContent=rt.s;
+    renderPreview();
+  }else{panel.classList.remove("visible");}
+  if(count===24&&!confettiFired){confettiFired=true;launchConfetti();}
+  if(count<24)confettiFired=false;
+}
+
+function renderToCanvas(canvas,size){
+  var W=size,H=size;canvas.width=W;canvas.height=H;
+  var ctx=canvas.getContext("2d");var s=W/1080;
+  ctx.fillStyle="#0a0a0f";ctx.fillRect(0,0,W,H);
+  var grd=ctx.createLinearGradient(0,0,W,0);grd.addColorStop(0,"#0077B5");grd.addColorStop(1,"#005885");
+  ctx.fillStyle=grd;roundRect(ctx,40*s,28*s,W-80*s,80*s,14*s,true);
+  ctx.fillStyle="#fff";ctx.font="800 "+(34*s)+"px Sora,sans-serif";ctx.textAlign="center";
+  ctx.fillText("Recruiter Bingo",W/2,78*s);
+  var count=getCount(),rt=getTitle(count);
+  ctx.fillStyle="rgba(255,255,255,0.45)";ctx.font="600 "+(17*s)+"px Sora,sans-serif";
+  ctx.fillText(count+"/24 \u2014 "+rt.t,W/2,138*s);
+  var gx=40*s,gy=165*s,gw=W-80*s,gh=H-245*s,gap=4*s;
+  var cw=(gw-gap*4)/5,ch=(gh-gap*4)/5;
+  CELLS.forEach(function(cell,i){
+    var col=i%5,row=Math.floor(i/5);var x=gx+col*(cw+gap),y=gy+row*(ch+gap);
+    var isC=checked.has(i),isF=cell.free;
+    if(isF){var g2=ctx.createLinearGradient(x,y,x+cw,y+ch);g2.addColorStop(0,"#0077B5");g2.addColorStop(1,"#005885");ctx.fillStyle=g2;}
+    else if(isC){ctx.fillStyle="#0c2d42";}else{ctx.fillStyle="#1a1a24";}
+    roundRect(ctx,x,y,cw,ch,9*s,true);
+    if(isC&&!isF){ctx.strokeStyle="#0077B5";ctx.lineWidth=2.5*s;roundRect(ctx,x,y,cw,ch,9*s,false,true);}
+    ctx.font=(26*s)+"px serif";ctx.textAlign="center";ctx.fillStyle="#fff";
+    ctx.fillText(cell.emoji,x+cw/2,y+34*s);
+    ctx.fillStyle=(isC||isF)?"#fff":"#b8b8c4";ctx.font=(isF?"800 ":"400 ")+(11*s)+"px Sora,sans-serif";
+    wrapText(ctx,cell.text,x+cw/2,y+52*s,cw-12*s,14*s);
+    if(cell.sub){ctx.fillStyle="rgba(255,255,255,0.55)";ctx.font=(9*s)+"px Sora,sans-serif";ctx.fillText(cell.sub,x+cw/2,y+ch-14*s);}
+    if(isC&&!isF){ctx.fillStyle="#0077B5";ctx.font="800 "+(14*s)+"px sans-serif";ctx.textAlign="right";ctx.fillText("\u2713",x+cw-7*s,y+18*s);ctx.textAlign="center";}
+  });
+  ctx.fillStyle="rgba(255,255,255,0.3)";ctx.font=(13*s)+"px Space Mono,monospace";ctx.textAlign="center";
+  ctx.fillText("Play \u2192 linkedin.com/in/tislenko",W/2,H-28*s);
+}
+
+function renderPreview(){renderToCanvas(document.getElementById("previewCanvas"),540);}
+
+function roundRect(ctx,x,y,w,h,r,fill,stroke){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();if(fill)ctx.fill();if(stroke)ctx.stroke();
+}
+function wrapText(ctx,text,x,y,maxW,lineH){
+  var words=text.split(' '),line='',ty=y;
+  for(var n=0;n<words.length;n++){var test=line+words[n]+' ';
+    if(ctx.measureText(test).width>maxW&&n>0){ctx.fillText(line.trim(),x,ty);line=words[n]+' ';ty+=lineH;}
+    else{line=test;}}ctx.fillText(line.trim(),x,ty);
+}
+
+function handleShare(){
+  var bits=getBits();
+  var shareUrl=window.location.origin+'/s/'+bits;
+
+  if(navigator.share){
+    var count=getCount(),rt=getTitle(count);
+    var text='Recruiter Bingo: '+count+'/24 \u2014 '+rt.t+'\nHow spammed are you?';
+    var canvas=document.createElement("canvas");renderToCanvas(canvas,1080);
+    canvas.toBlob(function(blob){
+      var file=new File([blob],"recruiter-bingo.png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({text:text,url:shareUrl,files:[file]}).catch(function(e){
+          if(e.name!=='AbortError')window.open('https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(shareUrl),'_blank');
+        });
+      }else{
+        navigator.share({text:text,url:shareUrl}).catch(function(e){
+          if(e.name!=='AbortError')window.open('https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(shareUrl),'_blank');
+        });
+      }
+    },"image/png");
+    return;
+  }
+  window.open('https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(shareUrl),'_blank');
+  showToast("LinkedIn will show your bingo card automatically!");
+}
+
+function downloadImg(){
+  var canvas=document.createElement("canvas");renderToCanvas(canvas,1080);
+  canvas.toBlob(function(blob){
+    var url=URL.createObjectURL(blob);var a=document.createElement("a");
+    a.href=url;a.download="recruiter-bingo-"+getCount()+"-of-24.png";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  },"image/png");
+  showToast("Screenshot saved!");
+}
+
+function resetBoard(){
+  checked=new Set([12]);confettiFired=false;isViewingShared=false;
+  document.getElementById('sharedBanner').style.display='none';
+  window.history.replaceState({},'','/');render();
+}
+
+function showToast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},3000);}
+
+function launchConfetti(){
+  var c=document.getElementById("confetti");var cols=["#0077B5","#f5c518","#e04444","#44cc77","#fff","#8844ee"];
+  for(var i=0;i<80;i++){var p=document.createElement("div");p.className="confetti-p";
+    p.style.left=Math.random()*100+"%";p.style.background=cols[Math.floor(Math.random()*cols.length)];
+    p.style.animationDelay=Math.random()*1+"s";p.style.width=(5+Math.random()*10)+"px";
+    p.style.height=(5+Math.random()*10)+"px";p.style.borderRadius=Math.random()>0.5?"50%":"2px";
+    c.appendChild(p);setTimeout(function(el){el.remove();},3500,p);}
+}
+
+render();
+</script>
+</body>
+</html>
